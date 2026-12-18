@@ -38,7 +38,7 @@ DEFAULT_TIMEOUT = 3
 
 
 class LG_COMMAND(object):
-    """LG TV remote control commands."""
+    """LG TV remote control commands (ROAP protocol)."""
 
     POWER = 1
     NUMBER_0 = 2
@@ -106,6 +106,65 @@ class LG_COMMAND(object):
     APPS = 417
 
 
+class LG_COMMAND_HDCP(object):
+    """LG TV remote control commands (HDCP protocol)."""
+
+    POWER = 8
+    NUMBER_0 = 16
+    NUMBER_1 = 17
+    NUMBER_2 = 18
+    NUMBER_3 = 19
+    NUMBER_4 = 20
+    NUMBER_5 = 21
+    NUMBER_6 = 22
+    NUMBER_7 = 23
+    NUMBER_8 = 24
+    NUMBER_9 = 25
+    MUTE_TOGGLE = 9
+    HOME_MENU = 67
+    DASH = 76
+    FLASHBACK = 26
+    CHANNEL_LIST = 83
+    OK = 68
+    CHANNEL_UP = 0
+    CHANNEL_DOWN = 1
+    VOLUME_UP = 2
+    VOLUME_DOWN = 3
+    UP = 64
+    DOWN = 65
+    LEFT = 7
+    RIGHT = 6
+    BACK = 40
+    EXIT = 91
+    CONFIRM = 68
+    QUICK_MENU = 69
+    RED = 114
+    GREEN = 113
+    YELLOW = 99
+    BLUE = 97
+    LIVE_TV = 158
+    STOP = 177
+    PLAY = 176
+    PAUSE = 186
+    SKIP_BACKWARD = 143
+    SKIP_FORWARD = 142
+    RECORD = 189
+    EPG = 169
+    ENERGY_SAVING = 149
+    AV_MODE = 48
+    EXTERNAL_INPUT = 11
+    FAVORITE_CHANNEL = 30
+    SIMPLINK = 126
+    ASPECT_RATIO = 121
+    PROGRAM_INFORMATION = 170
+    NETCAST = 89
+    GUIDE = 169
+    SHOW_SUBTITLE = 57
+    TELE_TEXT = 32
+    TEXT_OPTION = 33
+    AUDIO_DESCRIPTION = 145
+
+
 class LG_QUERY(object):
     """LG TV data queries."""
 
@@ -118,7 +177,7 @@ class LG_QUERY(object):
 
 
 class LG_PROTOCOL(object):
-    """Supported LG TV protcols."""
+    """Supported LG TV protocols."""
 
     HDCP = "hdcp"
     ROAP = "roap"
