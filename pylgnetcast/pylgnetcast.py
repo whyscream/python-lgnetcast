@@ -177,6 +177,21 @@ class LG_QUERY(object):
     IS_3D = "is_3d"
 
 
+class LG_QUERY_HDCP(object):
+    """LG TV data queries (HDCP protocol)."""
+
+    MODEL_INFO = "model_info"
+    MODEL_REGION = "model_region"  # could not verify this key
+    VERSION_INFO = "version_info"
+    CUR_CHANNEL = "cur_channel"
+    CHANNEL_LIST = "channel_list"  # could not verify this key
+    CONTEXT_UI = "context_ui"
+    VOLUME_INFO = "volume_info"  # could not verify this key
+    SCREEN_IMAGE = "screen_image"  # could not verify this key
+    IS_3D = "is_3d"  # could not verify this key
+    FAVORITE_LIST = "fav_list"
+
+
 class LG_PROTOCOL(object):
     """Supported LG TV protocols."""
 
@@ -228,6 +243,9 @@ class LgNetCastClient(object):
 
     def query_device_info(self):
         """Get model information about the TV."""
+        if self.protocol == LG_PROTOCOL.HDCP:
+            return self._query_device_info_hdcp()
+
         # We're using UDAP to retrieve this information, which requires a specific User-Agent.
         # As self.HEADER is a class variable, we will make a copy to ensure we don't interfere
         # with other instances 
@@ -248,6 +266,71 @@ class LgNetCastClient(object):
             "friendly_name": tree.findtext("device/friendlyName")
         }
 
+    @staticmethod
+    def _parse_favorite_list(data):
+        """Parse the favorite channel list from the XML data (HDCP)."""
+        # Example XML structure:
+        # <group>
+        #   <gname>Group A</gname>
+        #   <data>
+        #     <type>cable</type>
+        #     <major>1</major>
+        #     <minor>65535</minor>
+        #     <sourceIndex>3</sourceIndex>
+        #     <physicalNum>25</physicalNum>
+        #     <name>NPO 1 HD</name>
+        #   </data>
+        #   <data>
+        #     <type>cable</type><major>2</major><minor>65535</minor><sourceIndex>3</sourceIndex><physicalNum>25</physicalNum><name>NPO 2 HD</name>
+        #   </data>
+        # </group>
+        # <group>
+        #   <gname>Group B</gname>
+        #   <data>
+        #     <type>cable</type><major>10</major><minor>65535</minor><sourceIndex>3</sourceIndex><physicalNum>26</physicalNum><name>RTL 8 HD</name>
+        #   </data>
+        # </group>
+        # <group>
+        #   <gname>Group C</gname>
+        # </group>
+        # <group>
+        #   <gname>Group D</gname>
+        # </group>
+        favorite_channels = {}
+        for group in data.findall("group"):
+            group_name = group.findtext("gname")
+            favorite_channels[group_name] = []
+            for channel in group.findall("data"):
+                favorite_channels[group_name].append({
+                    "channel": channel.findtext("major"),
+                    "name": channel.findtext("name"),
+                    "type": channel.findtext("type")
+                })
+        return favorite_channels
+
+
+    def _query_device_info_hdcp(self):
+        """Get device information about the TV using the HDCP protocol."""
+        device_info = {}
+        queries = {
+            LG_QUERY_HDCP.MODEL_INFO: {"model_name": "data/modelName"},
+            LG_QUERY_HDCP.VERSION_INFO: {"hdcp_version": "data/hdcpVersion", "service_version": "data/serviceVersion"},
+            LG_QUERY_HDCP.CUR_CHANNEL: {"current_channel": "data/major", "current_channel_name": "data/name", "current_channel_type": "data/type"},
+            LG_QUERY_HDCP.CONTEXT_UI: {"context_ui": "mode"},
+            LG_QUERY_HDCP.FAVORITE_LIST: {"favorite_channels": "_parse_favorite_list"},
+        }
+        for target, keys in queries.items():
+            data = self.query_data(target, tree=True)
+            if data:
+                for info_key, xml_key in keys.items():
+                    if xml_key.startswith("_parse_"):
+                        parse_method = getattr(self, xml_key)
+                        device_info[info_key] = parse_method(data)
+                    else:
+                        device_info[info_key] = data.findtext(xml_key)
+
+        return device_info
+
     def change_input_source(self, type, index):
         """Send change input source command to the TV."""
         message = self.COMMAND % (
@@ -266,12 +349,19 @@ class LgNetCastClient(object):
         )
         self._send_to_tv("command", message)
 
-    def query_data(self, query):
+    def query_data(self, query, tree=False):
         """Query status information from the TV."""
-        response = self._send_to_tv("data", payload={"target": query})
+        payload = {"target": query}
+        if self.protocol == LG_PROTOCOL.HDCP:
+            payload["session"] = self._session
+        response = self._send_to_tv("data", payload=payload)
         if response.status_code == requests.codes.ok:
             data = response.text
+            _LOGGER.debug("Received data for query %s: %s", query, data)
             tree = ElementTree.fromstring(data.encode("utf-8"))
+            if tree:
+                return tree
+
             data_list = []
             for data in tree.iter("data"):
                 data_list.append(data)
