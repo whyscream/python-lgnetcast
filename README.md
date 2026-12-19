@@ -42,6 +42,6 @@ If you want to send a command to your TV, for instance to turn the volume up, ch
 The class LG_COMMAND defines all supported commands and volume up would be defined as 24.
 ```sh
 python -m pylgnetcast --host <IP of your TV>  --pairing_key <pairing key of your TV> --command 24
+# Or use the command name instead of the number:
+python -m pylgnetcast --host <IP of your TV>  --pairing_key <pairing key of your TV> --command VOLUME_UP
 ```
-
-
