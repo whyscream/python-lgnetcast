@@ -18,6 +18,7 @@ _LOGGER = logging.getLogger(__name__)
 __all__ = [
     "LgNetCastClient",
     "LG_COMMAND",
+    "LG_PROTOCOL",
     "LG_QUERY",
     "LgNetCastError",
     "AccessTokenError",
@@ -124,7 +125,7 @@ class LG_COMMAND_HDCP(object):
     HOME_MENU = 67
     DASH = 76
     FLASHBACK = 26
-    CHANNEL_LIST = 83
+    PROGRAM_LIST = 83
     OK = 68
     CHANNEL_UP = 0
     CHANNEL_DOWN = 1
@@ -209,7 +210,15 @@ class LgNetCastClient(object):
         self._session = None
 
     def send_command(self, command):
-        """Send remote control commands to the TV."""
+        """Send remote control commands to the TV.
+
+        For numeric commands, you need to use the value from either the LG_COMMAND or LG_COMMAND_HDCP class
+        depending on the protocol used. When using string commands, the command name should match the attribute
+        name in the respective class.
+        """
+        if isinstance(command, str):
+            command = self._lookup_command_from_string(command)
+
         message = self.COMMAND % (
             self._session,
             LG_HANDLE_KEY_INPUT,
@@ -333,6 +342,16 @@ class LgNetCastClient(object):
                 url, params=payload, headers=self.HEADER, timeout=DEFAULT_TIMEOUT
             )
         return response
+
+    def _lookup_command_from_string(self, command_string):
+        """Lookup command from command name in the selected protocol."""
+        if self.protocol == LG_PROTOCOL.HDCP:
+            command = getattr(LG_COMMAND_HDCP, command_string)
+        else:
+            command = getattr(LG_COMMAND, command_string)
+
+        _LOGGER.debug("Found command %s (protocol %s) for %s", command, self.protocol, command_string)
+        return command
 
 
 class LgNetCastError(Exception):

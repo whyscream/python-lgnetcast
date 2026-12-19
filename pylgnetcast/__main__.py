@@ -22,7 +22,7 @@ def main():
     parser.add_argument('--protocol', metavar='protocol', type=str,
                         default='roap',
                         help='LG TV protocol hdcp or roap')
-    parser.add_argument('--command', metavar='command', type=int,
+    parser.add_argument('--command', metavar='command', type=str,
                         help='Remote control command to send to the TV')
     parser.add_argument('--verbose', dest='verbose', action='store_const',
                         const=True, default=False,
@@ -36,7 +36,11 @@ def main():
         with LgNetCastClient(args.host, args.pairing_key,
                              args.protocol) as client:
             if args.command:
-                client.send_command(args.command)
+                try:
+                    command = int(args.command)
+                except ValueError:
+                    command = args.command
+                client.send_command(command)
                 print('Sent command %s' % args.command)
 
             infos = {'Channel Info': LG_QUERY.CUR_CHANNEL,
